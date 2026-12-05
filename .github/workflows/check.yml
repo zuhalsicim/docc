@@ -1,0 +1,38 @@
+name: docc#1274 pass-plugin-arg check
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    # apt.llvm.org's Debian trixie snapshot (LLVM 24) already has lld's --pass-plugin-arg (llvm/llvm-project#244944)
+    container: debian:trixie
+    steps:
+      - name: Install LLVM 21 and the LLVM 24 snapshot
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git wget
+          wget -qO /etc/apt/trusted.gpg.d/apt.llvm.org.asc https://apt.llvm.org/llvm-snapshot.gpg.key
+          echo "deb http://apt.llvm.org/trixie/ llvm-toolchain-trixie main" > /etc/apt/sources.list.d/llvm.list
+          echo "deb http://apt.llvm.org/trixie/ llvm-toolchain-trixie-21 main" >> /etc/apt/sources.list.d/llvm.list
+          apt-get update
+          apt-get install -y --no-install-recommends clang-21 lld-21 llvm-21-dev clang-24 lld-24 llvm-24-dev
+          ld.lld-21 --version
+          ld.lld-24 --version
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: zuhalsicim/docc
+          ref: fix-1274-pass-plugin-arg
+          path: docc-fix
+          sparse-checkout: llvm
+      - uses: actions/checkout@v4
+        with:
+          repository: daisytuner/docc
+          ref: main
+          path: docc-main
+          sparse-checkout: llvm
+      - name: Run checks
+        run: bash check.sh
