@@ -22,7 +22,13 @@ static llvm::cl::opt<std::string> docc_combined_lib_index("docc-combined-lib-ind
 static llvm::cl::opt<bool> docc_einsum("docc-einsum");
 static llvm::cl::opt<std::string> print_globalcfgs("print-globalcfgs");
 
+// LLVM 24 split PassInfoMixin into RequiredPassInfoMixin and OptionalPassInfoMixin (llvm/llvm-project#223818)
+#if LLVM_VERSION_MAJOR >= 24
+struct ReportPass : llvm::RequiredPassInfoMixin<ReportPass> {
+#else
 struct ReportPass : llvm::PassInfoMixin<ReportPass> {
+    static bool isRequired() { return true; }
+#endif
     llvm::PreservedAnalyses run(llvm::Module&, llvm::ModuleAnalysisManager&) {
         llvm::errs() << "plugin saw: docc-einsum=" << docc_einsum << " print-globalcfgs=" << print_globalcfgs
                      << " docc-combined-index=" << docc_combined_index << "\n";
